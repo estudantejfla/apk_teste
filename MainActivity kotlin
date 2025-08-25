@@ -1,0 +1,128 @@
+package com.example.tste9
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            JogoDaVelha()
+        }
+    }
+}
+// oração pra tirar mal olhado: Exorcizamus te, omnis immundus spiritus omnis satanica
+// potestas, omnis incursio infernalis adversáriorii, omnis legio, omnis congregatio et secta diabólica.
+@Composable
+fun JogoDaVelha() {
+    var tabuleiro by remember { mutableStateOf(List(9) { "" }) }
+    var jogadorAtual by remember { mutableStateOf("X") }
+    var vencedor by remember { mutableStateOf<String?>(null) }
+    var placarX by remember { mutableStateOf(0) }
+    var placarO by remember { mutableStateOf(0) }
+    var placarEmpate by remember { mutableStateOf(0) }
+    var segundos by remember { mutableStateOf(0) }
+
+    LaunchedEffect(vencedor) {
+        while (vencedor == null) {
+            delay(1000L)
+            segundos++
+        }
+    }
+
+    fun qmganhou(): String? {
+        val combinacoes = listOf(
+            listOf(0,1,2), listOf(3,4,5), listOf(6,7,8),
+            listOf(0,3,6), listOf(1,4,7), listOf(2,5,8),
+            listOf(0,4,8), listOf(2,4,6)
+        )
+        for ((a,b,c) in combinacoes) {
+            if (tabuleiro[a] != "" && tabuleiro[a] == tabuleiro[b] && tabuleiro[a] == tabuleiro[c]) return tabuleiro[a]
+        }
+        return if (tabuleiro.all { it != "" }) "Empate" else null
+    }
+
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Text(
+            text = "Tempo da partida: ${segundos}s",
+            fontSize = 20.sp,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(8.dp)
+        )
+        Text(
+            text = "Placar - Xis: $placarX  |  bOla: $placarO  |  Empates: $placarEmpate",
+            fontSize = 20.sp,
+            modifier = Modifier.padding(8.dp)
+        )
+        Text(
+            text = vencedor ?: "Vez do jogador $jogadorAtual",
+            fontSize = 24.sp,
+            modifier = Modifier.padding(8.dp)
+        )
+
+        for (linha in 0..2) {
+            Row {
+                for (coluna in 0..2) {
+                    val posicao = linha * 3 + coluna
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .background(Color.LightGray)
+                            .clickable(enabled = tabuleiro[posicao] == "" && vencedor == null) {
+                                tabuleiro = tabuleiro.mapIndexed { index, valor ->
+                                    if (index == posicao) jogadorAtual else valor
+                                }
+                                val resultado = qmganhou()
+                                vencedor = resultado
+                                if (resultado != null) {
+                                    when (resultado) {
+                                        "X" -> placarX++
+                                        "O" -> placarO++
+                                        "Empate" -> placarEmpate++
+                                    }
+                                }
+                                jogadorAtual = if (jogadorAtual == "X") "O" else "X"
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = tabuleiro[posicao],
+                            fontSize = 36.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Button(onClick = {
+            tabuleiro = List(9) { "" }
+            jogadorAtual = "X"
+            vencedor = null
+            segundos = 0
+        }) {
+            Text("Reiniciar")
+        }
+    }
+}
